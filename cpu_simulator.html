@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive CPU Components Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .cpu-diagram {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .left-components, .right-components {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .center-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .component {
+            background: linear-gradient(135deg, #a8e6cf 0%, #dcedc1 100%);
+            border: 2px solid #4CAF50;
+            border-radius: 12px;
+            padding: 15px;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .component:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .component.active {
+            background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%);
+            border-color: #ff6b6b;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .component-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .component-value {
+            font-family: 'Courier New', monospace;
+            background: rgba(255,255,255,0.7);
+            padding: 5px 8px;
+            border-radius: 5px;
+            margin-top: 8px;
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+            font-size: 0.9em;
+        }
+
+        .memory {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border: 2px solid #ff9a9e;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .memory-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .memory-cells {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+        }
+
+        .memory-cell {
+            background: white;
+            padding: 5px;
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+
+        .memory-cell.active {
+            background: #ffeb3b;
+            transform: scale(1.1);
+        }
+
+        .alu {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: 2px solid #e91e63;
+            padding: 20px;
+            border-radius: 12px;
+            min-height: 150px;
+        }
+
+        .control-unit {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: 2px solid #2196F3;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .status-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .cycle-phase {
+            display: inline-block;
+            padding: 8px 15px;
+            background: #e0e0e0;
+            border-radius: 20px;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+
+        .cycle-phase.active {
+            background: #4CAF50;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .data-flow {
+            position: absolute;
+            background: #ffeb3b;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            font-weight: bold;
+            z-index: 100;
+            animation: dataFlow 2s ease-in-out;
+            pointer-events: none;
+        }
+
+        @keyframes dataFlow {
+            0% { opacity: 0; transform: scale(0); }
+            50% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0); }
+        }
+
+        .explanation {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            line-height: 1.6;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+        }
+
+        .speed-control input {
+            width: 150px;
+        }
+
+        @media (max-width: 768px) {
+            .cpu-diagram {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖥️ Interactive CPU Components Simulator</h1>
+        <p class="subtitle">Watch how CPU registers work together during the fetch-decode-execute cycle</p>
+        
+        <div class="controls">
+            <button onclick="startSimulation()">▶️ Start Simulation</button>
+            <button onclick="stepThrough()">⏭️ Step Through</button>
+            <button onclick="pauseSimulation()">⏸️ Pause</button>
+            <button onclick="resetSimulation()">🔄 Reset</button>
+            <div class="speed-control">
+                <label>Speed:</label>
+                <input type="range" id="speedSlider" min="1" max="5" value="3" onchange="updateSpeed()">
+                <span id="speedValue">3</span>
+            </div>
+        </div>
+
+        <div class="cpu-diagram">
+            <div class="left-components">
+                <div class="component" id="mar">
+                    <div class="component-title">📍 MAR (Memory Address Register)</div>
+                    <div class="component-value" id="mar-value">Empty</div>
+                </div>
+                
+                <div class="component" id="mdr">
+                    <div class="component-title">📦 MDR (Memory Data Register)</div>
+                    <div class="component-value" id="mdr-value">Empty</div>
+                </div>
+                
+                <div class="component" id="mbr">
+                    <div class="component-title">🚢 MBR (Memory Buffer Register)</div>
+                    <div class="component-value" id="mbr-value">Empty</div>
+                </div>
+                
+                <div class="component" id="accumulator">
+                    <div class="component-title">🧮 Accumulator</div>
+                    <div class="component-value" id="acc-value">0</div>
+                </div>
+            </div>
+
+            <div class="center-area">
+                <div class="control-unit component">
+                    <div class="component-title">🎛️ Control Unit</div>
+                    <div class="cycle-phase" id="fetch">Fetch</div>
+                    <div class="cycle-phase" id="decode">Decode</div>
+                    <div class="cycle-phase" id="execute">Execute</div>
+                </div>
+                
+                <div class="alu component">
+                    <div class="component-title">➕ ALU (Arithmetic Logic Unit)</div>
+                    <div class="component-value" id="alu-operation">Idle</div>
+                    <div class="component-value" id="alu-result">Result: -</div>
+                </div>
+                
+                <div class="memory component">
+                    <div class="memory-title">💾 Main Memory (RAM)</div>
+                    <div class="memory-cells">
+                        <div class="memory-cell" id="mem-0">0x00: LOAD 5</div>
+                        <div class="memory-cell" id="mem-1">0x01: ADD 3</div>
+                        <div class="memory-cell" id="mem-2">0x02: STORE 0x10</div>
+                        <div class="memory-cell" id="mem-3">0x03: SUB 2</div>
+                        <div class="memory-cell" id="mem-4">0x04: HALT</div>
+                        <div class="memory-cell" id="mem-5">0x05: Data: 5</div>
+                        <div class="memory-cell" id="mem-6">0x06: Data: 3</div>
+                        <div class="memory-cell" id="mem-7">0x07: Data: 2</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-components">
+                <div class="component" id="pc">
+                    <div class="component-title">📋 PC (Program Counter)</div>
+                    <div class="component-value" id="pc-value">0x00</div>
+                </div>
+                
+                <div class="component" id="ir">
+                    <div class="component-title">📜 IR (Instruction Register)</div>
+                    <div class="component-value" id="ir-value">Empty</div>
+                </div>
+                
+                <div class="component" id="base">
+                    <div class="component-title">📍 Base Register</div>
+                    <div class="component-value" id="base-value">0x00</div>
+                </div>
+                
+                <div class="component" id="flags">
+                    <div class="component-title">🚩 Conditional/Flags Register</div>
+                    <div class="component-value" id="flags-value">Z=0 N=0 C=0</div>
+                </div>
+                
+                <div class="component" id="gpr">
+                    <div class="component-title">🔧 General Purpose Registers</div>
+                    <div class="component-value">R1: <span id="r1-value">0</span></div>
+                    <div class="component-value">R2: <span id="r2-value">0</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="status">
+            <div class="status-title">📊 Current Status</div>
+            <div id="status-text">Ready to start simulation. Click "Start Simulation" to begin!</div>
+        </div>
+
+        <div class="explanation">
+            <strong>🎓 How it works:</strong>
+            <ul style="margin-left: 20px; margin-top: 10px;">
+                <li><strong>Fetch:</strong> PC provides address → MAR receives it → Memory sends instruction → MDR/MBR buffer it → IR stores instruction</li>
+                <li><strong>Decode:</strong> Control Unit interprets the instruction in IR and prepares components</li>
+                <li><strong>Execute:</strong> ALU performs operations, registers update, results are stored</li>
+                <li style="margin-top: 10px;"><strong>💡 Tip:</strong> Click any component to see its description!</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let simulationRunning = false;
+        let currentStep = 0;
+        let speed = 3;
+        let animationTimer = null;
+        
+        const program = [
+            { instruction: "LOAD 5", address: "0x00", operation: "load", value: 5 },
+            { instruction: "ADD 3", address: "0x01", operation: "add", value: 3 },
+            { instruction: "STORE 0x10", address: "0x02", operation: "store", location: "0x10" },
+            { instruction: "SUB 2", address: "0x03", operation: "subtract", value: 2 },
+            { instruction: "HALT", address: "0x04", operation: "halt" }
+        ];
+
+        const componentDescriptions = {
+            'mar': 'The Address Book: Stores the memory address of data to be fetched.',
+            'mdr': 'The Two-Way Messenger: Holds data being transferred between CPU and memory.',
+            'mbr': 'The Loading Dock: Temporary storage for data moving between CPU and memory.',
+            'accumulator': 'The Calculator: Where the CPU performs arithmetic operations.',
+            'pc': 'The Project Manager: Tracks the next instruction to execute.',
+            'ir': 'The Recipe Card: Holds the current instruction being executed.',
+            'base': 'The GPS System: Stores starting memory addresses for programs.',
+            'flags': 'The Decision Maker: Stores condition flags for branching decisions.',
+            'gpr': 'The Swiss Army Knife: Versatile registers for various purposes.',
+            'alu': 'The Math Engine: Performs all arithmetic and logic operations.',
+            'control-unit': 'The Orchestra Conductor: Coordinates all CPU components.'
+        };
+
+        // Add click handlers for component descriptions
+        document.querySelectorAll('.component').forEach(comp => {
+            comp.addEventListener('click', function(e) {
+                if (!e.target.closest('button')) {
+                    const id = this.id || (this.querySelector('.control-unit') ? 'control-unit' : 'alu');
+                    if (componentDescriptions[id]) {
+                        showDataFlow(this, componentDescriptions[id]);
+                    }
+                }
+            });
+        });
+
+        function showDataFlow(element, text) {
+            const flow = document.createElement('div');
+            flow.className = 'data-flow';
+            flow.textContent = text;
+            flow.style.left = element.offsetLeft + 'px';
+            flow.style.top = element.offsetTop - 30 + 'px';
+            element.parentElement.appendChild(flow);
+            setTimeout(() => flow.remove(), 2000);
+        }
+
+        function updateSpeed() {
+            speed = document.getElementById('speedSlider').value;
+            document.getElementById('speedValue').textContent = speed;
+        }
+
+        function highlightComponent(id) {
+            document.querySelectorAll('.component').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.memory-cell').forEach(c => c.classList.remove('active'));
+            if (id) {
+                const element = document.getElementById(id);
+                if (element) element.classList.add('active');
+            }
+        }
+
+        function updateRegister(id, value) {
+            const element = document.getElementById(id + '-value');
+            if (element) {
+                element.textContent = value;
+                highlightComponent(id);
+            }
+        }
+
+        function updateStatus(text) {
+            document.getElementById('status-text').textContent = text;
+        }
+
+        function setPhase(phase) {
+            document.querySelectorAll('.cycle-phase').forEach(p => p.classList.remove('active'));
+            document.getElementById(phase).classList.add('active');
+        }
+
+        async function executeStep() {
+            if (currentStep >= program.length * 3) {
+                pauseSimulation();
+                updateStatus("✅ Program execution complete!");
+                return;
+            }
+
+            const instructionIndex = Math.floor(currentStep / 3);
+            const phase = currentStep % 3;
+            const instruction = program[instructionIndex];
+
+            if (phase === 0) { // Fetch
+                setPhase('fetch');
+                updateStatus(`Fetching instruction at address ${instruction.address}`);
+                
+                // PC to MAR
+                updateRegister('pc', instruction.address);
+                await delay(600 / speed);
+                updateRegister('mar', instruction.address);
+                
+                // Memory to MDR/MBR
+                await delay(600 / speed);
+                highlightComponent(`mem-${instructionIndex}`);
+                await delay(600 / speed);
+                updateRegister('mdr', instruction.instruction);
+                updateRegister('mbr', instruction.instruction);
+                
+                // MDR to IR
+                await delay(600 / speed);
+                updateRegister('ir', instruction.instruction);
+                
+                // Increment PC
+                const nextAddress = `0x0${instructionIndex + 1}`;
+                updateRegister('pc', nextAddress);
+                
+            } else if (phase === 1) { // Decode
+                setPhase('decode');
+                updateStatus(`Decoding instruction: ${instruction.instruction}`);
+                await delay(1000 / speed);
+                
+            } else if (phase === 2) { // Execute
+                setPhase('execute');
+                updateStatus(`Executing: ${instruction.instruction}`);
+                
+                const accElement = document.getElementById('acc-value');
+                let currentAcc = parseInt(accElement.textContent) || 0;
+                
+                switch(instruction.operation) {
+                    case 'load':
+                        updateRegister('accumulator', instruction.value);
+                        document.getElementById('alu-operation').textContent = 'LOAD';
+                        document.getElementById('alu-result').textContent = `Result: ${instruction.value}`;
+                        break;
+                    case 'add':
+                        const sum = currentAcc + instruction.value;
+                        document.getElementById('alu-operation').textContent = `ADD: ${currentAcc} + ${instruction.value}`;
+                        await delay(600 / speed);
+                        updateRegister('accumulator', sum);
+                        document.getElementById('alu-result').textContent = `Result: ${sum}`;
+                        updateRegister('flags', sum === 0 ? 'Z=1 N=0 C=0' : sum < 0 ? 'Z=0 N=1 C=0' : 'Z=0 N=0 C=0');
+                        break;
+                    case 'subtract':
+                        const diff = currentAcc - instruction.value;
+                        document.getElementById('alu-operation').textContent = `SUB: ${currentAcc} - ${instruction.value}`;
+                        await delay(600 / speed);
+                        updateRegister('accumulator', diff);
+                        document.getElementById('alu-result').textContent = `Result: ${diff}`;
+                        updateRegister('flags', diff === 0 ? 'Z=1 N=0 C=0' : diff < 0 ? 'Z=0 N=1 C=0' : 'Z=0 N=0 C=0');
+                        break;
+                    case 'store':
+                        updateRegister('mar', instruction.location);
+                        await delay(600 / speed);
+                        updateRegister('mdr', currentAcc);
+                        document.getElementById('r1-value').textContent = currentAcc;
+                        break;
+                    case 'halt':
+                        updateStatus("🛑 HALT instruction reached");
+                        pauseSimulation();
+                        return;
+                }
+                
+                await delay(800 / speed);
+            }
+
+            currentStep++;
+            
+            if (simulationRunning) {
+                animationTimer = setTimeout(executeStep, 200);
+            }
+        }
+
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function startSimulation() {
+            if (!simulationRunning) {
+                simulationRunning = true;
+                executeStep();
+            }
+        }
+
+        function stepThrough() {
+            simulationRunning = false;
+            clearTimeout(animationTimer);
+            executeStep();
+        }
+
+        function pauseSimulation() {
+            simulationRunning = false;
+            clearTimeout(animationTimer);
+            updateStatus("⏸️ Simulation paused");
+        }
+
+        function resetSimulation() {
+            simulationRunning = false;
+            clearTimeout(animationTimer);
+            currentStep = 0;
+            
+            // Reset all values
+            updateRegister('pc', '0x00');
+            updateRegister('mar', 'Empty');
+            updateRegister('mdr', 'Empty');
+            updateRegister('mbr', 'Empty');
+            updateRegister('ir', 'Empty');
+            updateRegister('accumulator', '0');
+            updateRegister('base', '0x00');
+            updateRegister('flags', 'Z=0 N=0 C=0');
+            document.getElementById('r1-value').textContent = '0';
+            document.getElementById('r2-value').textContent = '0';
+            document.getElementById('alu-operation').textContent = 'Idle';
+            document.getElementById('alu-result').textContent = 'Result: -';
+            
+            // Clear highlights
+            document.querySelectorAll('.component').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.memory-cell').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.cycle-phase').forEach(p => p.classList.remove('active'));
+            
+            updateStatus("🔄 Simulation reset. Ready to start!");
+        }
+    </script>
+</body>
+</html>
